@@ -1,0 +1,6 @@
+# internal working documents — never publish
+docs/
+.claude/
+# reference images pulled from the old site (unused by the built site)
+assets/flex-logo.png
+assets/flex-slider.jpg
