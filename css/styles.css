@@ -1276,6 +1276,50 @@ html.motion-reduce .marquee[data-dir="right"] .marquee-track > li:nth-child(n+3)
 }
 .btn-call-round:hover, .btn-call-round:active { border-color: rgba(245,246,245,.55); background: rgba(245,246,245,.06); }
 
+/* ---------- 19b. Motion preference controls ---------- */
+.motion-toggle {
+  display: none;
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 60;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.05rem;
+  border: 1px solid rgba(245,246,245,.22);
+  border-radius: var(--r-pill);
+  background: rgba(19,22,23,.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--frost-050);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+}
+.motion-toggle .icon { width: 14px; height: 14px; color: var(--flex-500); }
+.motion-toggle:hover { border-color: var(--flex-500); }
+html.motion-reduce .motion-toggle { display: inline-flex; }
+@media (max-width: 767px) {
+  .motion-toggle { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+@media print { .motion-toggle { display: none !important; } }
+
+.motion-off-link {
+  display: none;
+  margin-top: var(--s-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+  text-decoration: underline;
+  cursor: pointer;
+}
+html.motion-full .motion-off-link { display: inline-block; }
+
 /* ---------- 20. GSAP pre-hide (hero entrance only) ----------
    Class-gated (not media-gated) so the pre-hide never applies in
    reduced mode — including the ?motion=reduce override — and still

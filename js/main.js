@@ -60,6 +60,21 @@
     }, { threshold: 0.12 }).observe(finalSection);
   }
 
+  /* Motion preference toggles (mode itself is resolved by the head
+     bootstrap before first paint; buttons persist a choice + reload). */
+  function setMotionPref(val) {
+    try { localStorage.setItem('flex-motion', val); } catch (e) {}
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete('motion'); /* the stored choice must win on reload */
+      window.location.replace(url.toString());
+    } catch (e) { window.location.reload(); }
+  }
+  var motionOn = $('#motion-on');
+  if (motionOn) { motionOn.addEventListener('click', function () { setMotionPref('full'); }); }
+  var motionOff = $('#motion-off');
+  if (motionOff) { motionOff.addEventListener('click', function () { setMotionPref('reduce'); }); }
+
   /* ==========================================================
      2. GSAP guard
      ========================================================== */

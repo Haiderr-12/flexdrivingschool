@@ -26,12 +26,21 @@
   (function () {
     var d = document.documentElement;
     d.classList.add('js');
-    /* Motion mode: honours the OS reduced-motion preference; can be
-       forced for demos/testing with ?motion=full or ?motion=reduce */
-    var m = null;
-    try { m = new URLSearchParams(window.location.search).get('motion'); } catch (e) {}
-    if (m === 'full') { d.classList.add('motion-full'); }
-    else if (m === 'reduce' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { d.classList.add('motion-reduce'); }
+    /* Motion mode, priority: URL param → saved choice → OS preference.
+       ?motion=full|reduce also persists to localStorage (?motion=auto clears),
+       so a link shared with ?motion=full keeps that browser on the full
+       experience. The on-page toggle writes the same key. */
+    var mode = null;
+    try {
+      var p = new URLSearchParams(window.location.search).get('motion');
+      if (p === 'full' || p === 'reduce') { mode = p; localStorage.setItem('flex-motion', p); }
+      else if (p === 'auto') { localStorage.removeItem('flex-motion'); }
+      if (!mode) { mode = localStorage.getItem('flex-motion'); }
+    } catch (e) {}
+    var reduce = mode === 'full' ? false
+               : mode === 'reduce' ? true
+               : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    d.classList.add(reduce ? 'motion-reduce' : 'motion-full');
   })();
   </script>
   <script defer src="assets/vendor/gsap.min.js" onerror="document.documentElement.classList.remove('js')"></script>
@@ -957,6 +966,7 @@
     </div>
     <div class="container footer-legal">
       <p>© 2005–2026 Flex Driving School. All lessons subject to our terms — 48-hour cancellation policy applies. Prices may change; confirmed on booking.</p>
+      <button id="motion-off" class="motion-off-link" type="button">Reduce motion</button>
     </div>
   </footer>
 
@@ -970,6 +980,12 @@
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
     </a>
   </div>
+
+  <!-- Shown only in reduced-motion mode: one click to the full experience -->
+  <button id="motion-on" class="motion-toggle" type="button">
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3.5v13l10-6.5-10-6.5z" fill="currentColor"/></svg>
+    Turn animations on
+  </button>
 
 </body>
 </html>
