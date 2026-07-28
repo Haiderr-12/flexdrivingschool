@@ -1,8 +1,10 @@
 /* ============================================================
    FLEX DRIVING SCHOOL — main.js
-   GSAP 3.12.5 + ScrollTrigger. Motion modes per DESIGN_BRIEF.md §6:
-   reduced (opacity-fades only) / mobile ≤767 / desktop — resolved by
-   the head bootstrap, overridable via ?motion=full|reduce.
+   GSAP 3.12.5 + ScrollTrigger. v2 page (REDESIGN.md): S1 hero,
+   S2 price menu, S3 route centrepiece, S4 reviews, S5 FAQ, S6 close.
+   Motion modes per DESIGN_BRIEF.md §6: reduced (opacity-fades only)
+   / mobile ≤767 / desktop — resolved by the head bootstrap,
+   overridable via ?motion=full|reduce.
    Everything null-safe; page is fully readable with no JS.
    ============================================================ */
 (function () {
@@ -90,7 +92,8 @@
 
   /* ---------- shared helpers ---------- */
 
-  /* Count-up tween for an element carrying data-count attributes. */
+  /* Count-up tween for an element carrying data-count attributes.
+     v2 uses this exactly once: the "5.0" in Reviews (D4). */
   function countTween(el, duration, ease) {
     var end = parseFloat(el.getAttribute('data-count'));
     if (isNaN(end)) { return null; }
@@ -125,34 +128,6 @@
     targets.forEach(function (t) {
       if (t && t.dataset) { t.dataset.revealDone = '1'; }
     });
-  }
-
-  /* Once-only scroll-triggered count-ups for the stat band. */
-  function initStatCounts(duration) {
-    $$('.stat-band .js-count').forEach(function (el) {
-      if (el.dataset.revealDone === '1') { return; } /* already counted */
-      var tween = countTween(el, duration);
-      if (!tween) { return; }
-      tween.pause();
-      ScrollTrigger.create({
-        trigger: el,
-        start: 'top 88%',
-        once: true,
-        onEnter: function () { tween.play(0); }
-      });
-    });
-    var starsFill = $('.stat-band .stars-fill');
-    if (starsFill && starsFill.dataset.revealDone !== '1') {
-      gsap.fromTo(starsFill,
-        { clipPath: 'inset(0 100% 0 0)' },
-        {
-          clipPath: 'inset(0 0% 0 0)',
-          duration: Math.max(duration, 1),
-          ease: 'power2.out',
-          scrollTrigger: { trigger: starsFill, start: 'top 88%', once: true },
-          onComplete: function () { markRevealed([starsFill]); }
-        });
-    }
   }
 
   /* Hero entrance timeline (runs once per page load, not on
@@ -245,7 +220,7 @@
     });
   }
 
-  /* Section-header reveals (eyebrow + h2 + lead). */
+  /* Section-header reveals (h2 + lead). */
   function initSectionHeads(light) {
     $$('.section-head').forEach(function (head) {
       revealGroup($$(':scope > *', head), {
@@ -259,192 +234,117 @@
     if (!path || typeof path.getTotalLength !== 'function') { return 0; }
     var len = 0;
     try { len = path.getTotalLength(); } catch (err) { return 0; }
+    if (!len) { return 0; }
     gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
     return len;
   }
 
-  /* Local-edge route connector: dashed line draw on scrub. */
-  function initConnector() {
-    var mask = $('.route-connector .rc-mask');
-    var section = $('#local-edge');
-    if (!mask || !section) { return; }
-    if (!primeDraw(mask)) { return; }
-    gsap.to(mask, {
-      strokeDashoffset: 0,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: section,
-        start: 'top 95%',
-        end: 'top 45%',
-        scrub: 1
-      }
-    });
-  }
-
-  /* Pass-rate chart. Desktop: pinned scrub. Mobile: enter-triggered. */
-  function initChart(pinned) {
-    var section = $('#local-edge');
-    var bars = $$('#local-edge .chart-bar');
-    if (!section || !bars.length) { return; }
-    var axis = pinned ? 'scaleY' : 'scaleX';
-
-    if (pinned) {
-      var tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: '+=80%',
-          scrub: 1,
-          pin: true,
-          anticipatePin: 1
-        }
-      });
-      bars.forEach(function (bar, i) {
-        var fill = $('.bar-fill', bar);
-        var val = $('.js-chart-val', bar);
-        var check = $('.chart-check', bar);
-        var pos = i * 0.75;
-        if (fill) {
-          var vars = { duration: 1, ease: 'power1.inOut',
-            onComplete: function () { markRevealed([fill]); } };
-          vars[axis] = 1;
-          var fromVars = {};
-          fromVars[axis] = 0;
-          tl.fromTo(fill, fromVars, vars, pos);
-        }
-        if (val) {
-          var ct = countTween(val, 1, 'none');
-          if (ct) { tl.add(ct, pos); }
-        }
-        if (check) {
-          tl.fromTo(check, { opacity: 0, scale: 0.5 },
-            { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2)',
-              onComplete: function () { markRevealed([check]); } }, pos + 0.7);
-        }
-      });
-    } else {
-      bars.forEach(function (bar, i) {
-        var fill = $('.bar-fill', bar);
-        var val = $('.js-chart-val', bar);
-        var check = $('.chart-check', bar);
-        var trig = {
-          trigger: $('.chart-card') || bar,
-          start: 'top 82%',
-          once: true
-        };
-        if (fill && fill.dataset.revealDone !== '1') {
-          var fromVars = {}; fromVars[axis] = 0;
-          var toVars = {
-            duration: 0.9, ease: 'power2.out', delay: i * 0.15, scrollTrigger: trig,
-            onComplete: function () { markRevealed([fill]); }
-          };
-          toVars[axis] = 1;
-          gsap.fromTo(fill, fromVars, toVars);
-        }
-        if (val && val.dataset.revealDone !== '1') {
-          var ct = countTween(val, 0.9);
-          if (ct) {
-            ct.pause();
-            ScrollTrigger.create({
-              trigger: trig.trigger, start: trig.start, once: true,
-              onEnter: function () {
-                gsap.delayedCall(i * 0.15, function () { ct.play(0); });
-              }
-            });
-          }
-        }
-        if (check && check.dataset.revealDone !== '1') {
-          gsap.fromTo(check, { opacity: 0, scale: 0.5 },
-            { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)',
-              delay: i * 0.15 + 0.5, scrollTrigger: trig,
-              onComplete: function () { markRevealed([check]); } });
-        }
-      });
-    }
-  }
-
-  /* USP cards + nervous panel. */
-  function initWhy(light) {
-    revealGroup($$('.usp-card'), {
-      trigger: $('.usp-grid'), y: light ? 24 : 40, stagger: light ? 0.06 : 0.08
-    });
-    var nervous = $('.nervous-panel');
-    if (nervous) {
-      revealGroup([nervous], { y: light ? 24 : 40, duration: 0.8 });
-    }
-  }
-
-  /* Price cards + "Most popular" ribbon attention tick. */
+  /* S2 price menu: rows stagger-fade in; the "Most popular" tag does
+     its attention tick (rotate -2° -> 0°) once the rows have landed.
+     Prices themselves render static — never counted or animated. */
   function initPrices(light) {
-    var main = $$('.price-grid-main .price-card');
-    var compact = $$('.price-grid-compact .price-card');
-    var ribbon = $('.ribbon');
-    revealGroup(main, {
-      trigger: $('.price-grid-main'), y: light ? 24 : 40, stagger: light ? 0.06 : 0.08,
+    var rows = $$('.menu-row');
+    var tag = $('.menu-tag');
+    revealGroup(rows, {
+      trigger: $('.menu'), y: 16, stagger: 0.05, duration: light ? 0.5 : 0.6,
       onComplete: function () {
-        if (ribbon) {
-          gsap.fromTo(ribbon, { rotation: -2 },
+        if (tag) {
+          gsap.fromTo(tag, { rotation: -2 },
             { rotation: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' });
         }
       }
     });
-    revealGroup(compact, {
-      trigger: $('.price-grid-compact'), y: light ? 24 : 40, stagger: light ? 0.06 : 0.08
-    });
-    var fair = $('.fair-play');
-    if (fair) {
-      revealGroup([fair], { y: 20, duration: 0.6, start: 'top 90%' });
+    var checklist = $('.menu-checklist');
+    if (checklist) {
+      revealGroup([checklist], { y: 16, duration: 0.5, start: 'top 90%' });
     }
+    revealGroup([$('.menu-cta-row'), $('.menu-smallprint')], {
+      trigger: $('.menu-cta-row'), y: 16, stagger: 0.08, duration: 0.5, start: 'top 92%'
+    });
   }
 
-  /* How-it-works: steps reveal + route line draw + car along path. */
+  /* S3 centrepiece: the route draws on scrub while the car glyph
+     follows the path (with rotation) past all three steps and parks
+     beside the postcode tiles. Desktop uses the wide diagonal SVG,
+     mobile the shortened vertical one. */
   function initHow(light) {
     revealGroup($$('.step'), {
-      trigger: $('.steps'), y: light ? 24 : 40, stagger: light ? 0.08 : 0.12
+      trigger: $('.journey'), y: light ? 24 : 40, stagger: light ? 0.08 : 0.12
     });
-    var close = $('.how-close');
-    if (close) {
-      revealGroup([close], { y: 20, duration: 0.6, start: 'top 90%' });
+    revealGroup($$('.postcode-tile'), {
+      trigger: $('.postcode-row'), y: 16, scale: 0.95, stagger: 0.05, duration: 0.5
+    });
+    var lines = $$('.areas-line');
+    if (lines.length) {
+      revealGroup(lines, { trigger: lines[0], y: 16, stagger: 0.08, duration: 0.5, start: 'top 92%' });
     }
-    if (light) { return; } /* connector hidden <768px */
 
-    var svg = $('#how-route-svg');
-    if (!svg) { return; }
+    var svg = $(light ? '#how-route-svg-m' : '#how-route-svg');
+    var journey = $('.journey');
+    if (!svg || !journey) { return; }
     var maskPath = $('.how-mask-path', svg);
-    var guide = $('#howGuide', svg);
+    var guide = $('.how-guide', svg);
     var car = $('.how-car', svg);
-    var steps = $('.steps');
-    if (!maskPath || !steps) { return; }
+    if (!maskPath) { return; }
     if (!primeDraw(maskPath)) { return; }
 
-    var trig = {
-      trigger: steps,
-      start: 'top 85%',
-      end: 'bottom 45%',
-      scrub: 1
-    };
-    gsap.to(maskPath, { strokeDashoffset: 0, ease: 'none', scrollTrigger: trig });
+    gsap.to(maskPath, {
+      strokeDashoffset: 0,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: journey,
+        start: 'top 78%',
+        end: 'bottom 40%',
+        scrub: 1
+      }
+    });
 
     if (guide && car && typeof guide.getTotalLength === 'function') {
       var glen = 0;
       try { glen = guide.getTotalLength(); } catch (err) { glen = 0; }
       if (glen > 0) {
+        /* The mobile SVG is stretched to the journey's content height
+           (preserveAspectRatio="none"), so its y-scale != x-scale and a
+           plain transform would squash the car glyph. Counter-scale the
+           car (scale(1, 1/sy) between translate and rotate cancels the
+           viewBox stretch exactly) and compute its heading in rendered
+           space. The desktop SVG scales uniformly and needs neither. */
+        var sy = 1;
+        var measure = function () {
+          if (!light) { return; }
+          var vb = svg.viewBox && svg.viewBox.baseVal;
+          var box = svg.getBoundingClientRect();
+          if (vb && vb.height > 0 && box.height > 0) { sy = box.height / vb.height; }
+        };
+        measure();
+        var lastP = 0;
         var place = function (p) {
+          lastP = p;
           var d = Math.max(0, Math.min(glen, p * glen));
           var pt = guide.getPointAtLength(d);
           var ahead = guide.getPointAtLength(Math.min(glen, d + 1));
-          var ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180 / Math.PI;
-          gsap.set(car, { x: pt.x, y: pt.y, rotation: ang + 90, transformOrigin: 'center center' });
+          if (light) {
+            var angR = Math.atan2((ahead.y - pt.y) * sy, ahead.x - pt.x) * 180 / Math.PI + 90;
+            car.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y +
+              ') scale(1 ' + (1 / sy) + ') rotate(' + angR + ')');
+          } else {
+            var ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180 / Math.PI;
+            gsap.set(car, { x: pt.x, y: pt.y, rotation: ang + 90, transformOrigin: 'center center' });
+          }
         };
+        if (light) {
+          /* content height changes (font swap, rotation, resize) change sy */
+          ScrollTrigger.addEventListener('refresh', function () { measure(); place(lastP); });
+        }
         place(0);
         var proxy = { p: 0 };
         gsap.to(proxy, {
           p: 1,
           ease: 'none',
           scrollTrigger: {
-            trigger: steps,
-            start: 'top 85%',
-            end: 'bottom 45%',
+            trigger: journey,
+            start: 'top 78%',
+            end: 'bottom 40%',
             scrub: 1
           },
           onUpdate: function () { place(proxy.p); }
@@ -453,72 +353,55 @@
     }
   }
 
-  /* Instructor: panel from left, copy staggered from right, chips pop. */
-  function initInstructor(light) {
-    var panel = $('.instructor-panel');
-    var copy = $('.instructor-copy');
-    var section = $('#instructor');
-    if (!section) { return; }
-    var panelT = notYetRevealed(panel ? [panel] : []);
-    if (panelT) {
-      gsap.from(panelT, {
-        x: light ? -20 : -40, opacity: 0, duration: 0.8, ease: 'power3.out',
-        scrollTrigger: { trigger: section, start: 'top 80%', once: true },
-        onComplete: function () { markRevealed(panelT); }
-      });
-    }
-    if (copy) {
-      var bits = notYetRevealed($$(':scope > .eyebrow, :scope > .h2, :scope > .lead', copy));
-      if (bits) {
-        gsap.from(bits, {
-          x: light ? 16 : 24, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.09,
-          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
-          onComplete: function () { markRevealed(bits); }
-        });
-      }
-      var chips = notYetRevealed($$('.cred-chip', copy));
-      if (chips) {
-        gsap.from(chips, {
-          scale: 0.9, opacity: 0, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.05, delay: 0.35,
-          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
-          onComplete: function () { markRevealed(chips); }
+  /* S4 reviews: the page's ONE count-up (0 -> 5.0) + star-fill wipe,
+     plus the asymmetric header and nervous line fading in. */
+  function initProof(duration) {
+    var num = $('.big-five .js-count');
+    if (num && num.dataset.revealDone !== '1') {
+      var tween = countTween(num, duration);
+      if (tween) {
+        tween.pause();
+        ScrollTrigger.create({
+          trigger: num,
+          start: 'top 85%',
+          once: true,
+          onEnter: function () { tween.play(0); }
         });
       }
     }
-  }
-
-  /* Areas: postcode tiles + chips cascade. */
-  function initAreas() {
-    revealGroup($$('.postcode-tile'), {
-      trigger: $('.postcode-row'), y: 16, scale: 0.95, stagger: 0.05, duration: 0.5
+    var starsFill = $('.reviews .stars-fill');
+    if (starsFill && starsFill.dataset.revealDone !== '1') {
+      gsap.fromTo(starsFill,
+        { clipPath: 'inset(0 100% 0 0)' },
+        {
+          clipPath: 'inset(0 0% 0 0)',
+          duration: Math.max(duration, 1),
+          ease: 'power2.out',
+          scrollTrigger: { trigger: starsFill, start: 'top 88%', once: true },
+          onComplete: function () { markRevealed([starsFill]); }
+        });
+    }
+    revealGroup([$('.proof'), $('.proof-copy')], {
+      trigger: $('.reviews-head'), y: 20, stagger: 0.1, duration: 0.6
     });
-    $$('.area-chips').forEach(function (group) {
-      var chips = notYetRevealed($$('.area-chip', group));
-      if (!chips) { return; }
-      gsap.from(chips, {
-        opacity: 0, scale: 0.95, duration: 0.45, ease: 'power2.out', stagger: 0.03,
-        scrollTrigger: { trigger: group, start: 'top 88%', once: true },
-        onComplete: function () { markRevealed(chips); }
-      });
-    });
-    var signpost = $('.signpost');
-    if (signpost) {
-      revealGroup([signpost], { y: 16, duration: 0.5, start: 'top 92%' });
+    var nervous = $('.nervous-line');
+    if (nervous) {
+      revealGroup([nervous], { y: 16, duration: 0.5, start: 'top 92%' });
     }
   }
 
-  /* FAQ cards reveal. */
+  /* S5 quick answers: divider rows reveal. */
   function initFaq(light) {
     revealGroup($$('.faq-item'), {
       trigger: $('.faq-list'), y: light ? 16 : 24, stagger: 0.06, duration: 0.55
     });
   }
 
-  /* Final CTA: headline fade-up + pass-green tick draw. */
+  /* S6 final CTA: headline fade-up + pass-green tick draw. */
   function initFinal() {
     var section = $('#final-cta');
     if (!section) { return; }
-    var bits = notYetRevealed($$('.final-inner > .eyebrow, .final-inner > .final-h2, .final-inner > .final-lead, .final-inner > .final-ctas, .final-inner > .referral-chip'));
+    var bits = notYetRevealed($$('.final-inner > .eyebrow, .final-inner > .final-h2, .final-inner > .final-lead, .final-inner > .final-ctas, .final-inner > .referral-line'));
     if (bits) {
       gsap.from(bits, {
         y: 24, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.09,
@@ -550,24 +433,21 @@
      renders final values, so nothing depends on these tweens. */
   function initReducedFades() {
     var groups = [
-      $$('.section-head'),
-      [$('.stat-grid')],
-      [$('.chart-card')],
-      $$('.usp-card'),
-      [$('.nervous-panel')],
-      $$('.price-grid-main .price-card'),
-      $$('.price-grid-compact .price-card'),
-      [$('.fair-play')],
+      $$('.menu-row'),
+      [$('.menu-checklist')],
+      [$('.menu-cta-row'), $('.menu-smallprint')],
       $$('.step'),
-      [$('.how-close')],
-      [$('.instructor-panel'), $('.instructor-copy')],
-      [$('.postcode-row')],
-      $$('.area-chips'),
-      [$('.signpost')],
+      [$('.areas-strip')],
+      [$('.proof'), $('.proof-copy')],
       $$('.marquee'),
+      [$('.nervous-line')],
       $$('.faq-item'),
       [$('.final-inner')]
     ];
+    /* section heads span three different sections (Prices, How, FAQ) —
+       each gets its own trigger so the fade runs when ITS section
+       enters the viewport, not when the first head does */
+    $$('.section-head').forEach(function (head) { groups.push([head]); });
     groups.forEach(function (targets) {
       targets = targets.filter(Boolean);
       if (!targets.length) { return; }
@@ -590,7 +470,7 @@
 
   if (REDUCE) {
     /* Reduced motion: gentle fades only. CSS keyframes/transitions are
-       neutralised by the kill-switch in styles.css §20b. */
+       neutralised by the kill-switch in styles.css §15b. */
     root.classList.remove('js'); /* drop the hero pre-hide hook */
     initReducedFades();
   } else {
@@ -601,14 +481,10 @@
        display scaling/zoom can never fall between the two contexts. */
     mm.add('(max-width: 767.98px)', function () {
       playHero(true);
-      initStatCounts(0.8);
-      initChart(false);
       initSectionHeads(true);
-      initWhy(true);
       initPrices(true);
       initHow(true);
-      initInstructor(true);
-      initAreas();
+      initProof(0.8);
       initFaq(true);
       initFinal();
     });
@@ -616,15 +492,10 @@
     /* Context C — desktop ≥768px: full choreography. */
     mm.add('(min-width: 768px)', function () {
       playHero(false);
-      initStatCounts(1.2);
-      initConnector();
-      initChart(true);
       initSectionHeads(false);
-      initWhy(false);
       initPrices(false);
       initHow(false);
-      initInstructor(false);
-      initAreas();
+      initProof(1.2);
       initFaq(false);
       initFinal();
     });
