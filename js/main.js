@@ -2,9 +2,9 @@
    FLEX DRIVING SCHOOL — main.js
    GSAP 3.12.5 + ScrollTrigger. v2 page (REDESIGN.md): S1 hero,
    S2 price menu, S3 route centrepiece, S4 reviews, S5 FAQ, S6 close.
-   Motion modes per DESIGN_BRIEF.md §6: reduced (opacity-fades only)
-   / mobile ≤767 / desktop — resolved by the head bootstrap,
-   overridable via ?motion=full|reduce.
+   Overdrive pass: full choreography for every visitor (owner's
+   explicit call — no reduced-motion pathway); matchMedia contexts
+   are width-only — mobile ≤767.98px gets shorter/smaller distances.
    Everything null-safe; page is fully readable with no JS.
    ============================================================ */
 (function () {
@@ -34,12 +34,16 @@
     updateNav();
   }
 
-  /* Sticky mobile CTA bar: slides up once after the hero CTA row
-     leaves the viewport; suppressed while the final CTA is visible. */
+  /* Sticky mobile CTA bar + desktop floating WhatsApp pill: both
+     spring in once the hero CTA row leaves the viewport, and both
+     hide while the final CTA is visible (a booking CTA is reachable
+     at every scroll position on every device, never doubled up). */
   var stickyBar = $('#sticky-bar');
+  var floatWa = $('#float-wa');
+  var ctaFollowers = [stickyBar, floatWa].filter(Boolean);
   var heroCtas = $('.hero-ctas');
   var finalSection = $('#final-cta');
-  if (stickyBar && heroCtas && 'IntersectionObserver' in window) {
+  if (ctaFollowers.length && heroCtas && 'IntersectionObserver' in window) {
     var heroSeen = false;
     var heroIO = new IntersectionObserver(function (entries) {
       var e = entries[0];
@@ -48,34 +52,19 @@
       /* only fire once the hero CTA has actually been on screen,
          then stay shown (inert) for the rest of the session */
       if (heroSeen || window.scrollY > 0) {
-        stickyBar.classList.add('is-shown');
+        ctaFollowers.forEach(function (el) { el.classList.add('is-shown'); });
         heroIO.disconnect();
       }
     }, { threshold: 0 });
     heroIO.observe(heroCtas);
   }
-  if (stickyBar && finalSection && 'IntersectionObserver' in window) {
+  if (ctaFollowers.length && finalSection && 'IntersectionObserver' in window) {
     new IntersectionObserver(function (entries) {
       var e = entries[0];
       if (!e) { return; }
-      stickyBar.classList.toggle('is-suppressed', e.isIntersecting);
+      ctaFollowers.forEach(function (el) { el.classList.toggle('is-suppressed', e.isIntersecting); });
     }, { threshold: 0.12 }).observe(finalSection);
   }
-
-  /* Motion preference toggles (mode itself is resolved by the head
-     bootstrap before first paint; buttons persist a choice + reload). */
-  function setMotionPref(val) {
-    try { localStorage.setItem('flex-motion', val); } catch (e) {}
-    try {
-      var url = new URL(window.location.href);
-      url.searchParams.delete('motion'); /* the stored choice must win on reload */
-      window.location.replace(url.toString());
-    } catch (e) { window.location.reload(); }
-  }
-  var motionOn = $('#motion-on');
-  if (motionOn) { motionOn.addEventListener('click', function () { setMotionPref('full'); }); }
-  var motionOff = $('#motion-off');
-  if (motionOff) { motionOff.addEventListener('click', function () { setMotionPref('reduce'); }); }
 
   /* ==========================================================
      2. GSAP guard
@@ -130,6 +119,43 @@
     });
   }
 
+  /* Prepare a path so it can "draw" via stroke-dashoffset. */
+  function primeDraw(path) {
+    if (!path || typeof path.getTotalLength !== 'function') { return 0; }
+    var len = 0;
+    try { len = path.getTotalLength(); } catch (err) { return 0; }
+    if (!len) { return 0; }
+    gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+    return len;
+  }
+
+  /* ---------- hero ---------- */
+
+  /* Endless idle layer, started once after the entrance settles.
+     Created inside callbacks so matchMedia context flips (rotation)
+     never revert it. */
+  var heroExtrasDone = false;
+  function startHeroExtras() {
+    if (heroExtrasDone) { return; }
+    heroExtrasDone = true;
+    /* floating badges: gentle endless bob, desynced phases */
+    $$('.hero-badge').forEach(function (badge, i) {
+      gsap.to(badge, {
+        y: i % 2 ? 4 : -4,
+        duration: 4.2 + i * 0.9,
+        ease: 'sine.inOut',
+        yoyo: true,
+        repeat: -1,
+        delay: 0.4 + i * 1.3
+      });
+    });
+    /* trust chips: one sequential shine sweep (CSS keyframe) */
+    $$('.hero-trust li').forEach(function (chip, i) {
+      chip.style.setProperty('--shine-delay', (0.5 + i * 0.4).toFixed(2) + 's');
+      chip.classList.add('chip-shine');
+    });
+  }
+
   /* Hero entrance timeline (runs once per page load, not on
      every matchMedia re-run after a resize). */
   var heroPlayed = false;
@@ -146,6 +172,7 @@
       gsap.set(targets, { clearProps: 'all' });
       gsap.set(targets, { opacity: 1 });
     }
+    startHeroExtras();
   }
   function playHero(compact) {
     if (heroPlayed) { heroFinalState(); return; }
@@ -159,7 +186,10 @@
     var badges = $$('.hero-badge');
     var tl = gsap.timeline({
       defaults: { ease: 'power3.out' },
-      onComplete: function () { root.classList.add('hero-done'); }
+      onComplete: function () {
+        root.classList.add('hero-done');
+        startHeroExtras();
+      }
     });
 
     /* budgets (brief 5.1/6): desktop total <=1.6s, mobile <=1s */
@@ -195,6 +225,22 @@
     return tl;
   }
 
+  /* Hero scroll-exit parallax: the SVG scene drifts up and dims a
+     touch as the hero leaves. Scrubbed, transform/opacity only. */
+  function initHeroParallax(light) {
+    var hero = $('.hero');
+    var scene = $('.hero-scene');
+    if (!hero || !scene) { return; }
+    gsap.to(scene, {
+      yPercent: light ? -5 : -8,
+      opacity: 0.55,
+      ease: 'none',
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true }
+    });
+  }
+
+  /* ---------- generic reveals ---------- */
+
   /* Generic staggered fade-up reveal for a group of elements.
      Skips groups that already completed in a previous context. */
   function revealGroup(targets, opts) {
@@ -203,10 +249,11 @@
     opts = opts || {};
     gsap.from(targets, {
       y: opts.y != null ? opts.y : 40,
+      x: opts.x != null ? opts.x : 0,
       opacity: 0,
       scale: opts.scale != null ? opts.scale : 1,
       duration: opts.duration || 0.7,
-      ease: 'power3.out',
+      ease: opts.ease || 'power3.out',
       stagger: opts.stagger != null ? opts.stagger : 0.08,
       scrollTrigger: {
         trigger: opts.trigger || targets[0],
@@ -220,60 +267,181 @@
     });
   }
 
-  /* Section-header reveals (h2 + lead). */
+  /* Signature H2 reveal: single clip-path line wipe (echoes the
+     hero headline) — used on every section heading. */
+  function wipeHeading(h2, opts) {
+    if (!h2 || (h2.dataset && h2.dataset.revealDone === '1')) { return; }
+    opts = opts || {};
+    gsap.fromTo(h2,
+      { clipPath: 'inset(0 0 100% 0)', y: opts.y != null ? opts.y : 18 },
+      {
+        clipPath: 'inset(-12% 0 -12% 0)', y: 0,
+        duration: opts.duration || 0.7,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: opts.trigger || h2, start: opts.start || 'top 85%', once: true },
+        onComplete: function () {
+          if (h2.dataset) { h2.dataset.revealDone = '1'; }
+          gsap.set(h2, { clearProps: 'clipPath' });
+        }
+      });
+  }
+
+  /* Section-header reveals: H2 line wipe + lead fade. */
   function initSectionHeads(light) {
     $$('.section-head').forEach(function (head) {
-      revealGroup($$(':scope > *', head), {
-        trigger: head, y: light ? 20 : 28, stagger: 0.07, duration: 0.6
+      wipeHeading($('.h2', head), { trigger: head, duration: light ? 0.55 : 0.7 });
+      revealGroup($$(':scope > *:not(.h2)', head), {
+        trigger: head, y: light ? 16 : 24, stagger: 0.07, duration: 0.6
       });
     });
   }
 
-  /* Prepare a path so it can "draw" via stroke-dashoffset. */
-  function primeDraw(path) {
-    if (!path || typeof path.getTotalLength !== 'function') { return 0; }
-    var len = 0;
-    try { len = path.getTotalLength(); } catch (err) { return 0; }
-    if (!len) { return 0; }
-    gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
-    return len;
-  }
+  /* ---------- S2 prices ---------- */
 
-  /* S2 price menu: rows stagger-fade in; the "Most popular" tag does
-     its attention tick (rotate -2° -> 0°) once the rows have landed.
-     Prices themselves render static — never counted or animated. */
+  /* Rows cascade in from the left; each price does a one-step
+     odometer pop (clip + y, never a count); the "Most popular" tag
+     settles with its tick then shimmers once; checklist ticks
+     stroke-draw in sequence. Row hover tint + price nudge are CSS. */
   function initPrices(light) {
-    var rows = $$('.menu-row');
+    var menu = $('.menu');
     var tag = $('.menu-tag');
-    revealGroup(rows, {
-      trigger: $('.menu'), y: 16, stagger: 0.05, duration: light ? 0.5 : 0.6,
-      onComplete: function () {
-        if (tag) {
-          gsap.fromTo(tag, { rotation: -2 },
-            { rotation: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' });
+    var rows = notYetRevealed($$('.menu-row'));
+    if (rows && menu) {
+      gsap.from(rows, {
+        x: light ? -12 : -16,
+        opacity: 0,
+        duration: light ? 0.45 : 0.6,
+        ease: 'power3.out',
+        stagger: 0.07,
+        scrollTrigger: { trigger: menu, start: 'top 85%', once: true },
+        onComplete: function () {
+          markRevealed(rows);
+          if (tag) {
+            gsap.fromTo(tag, { rotation: -2 },
+              { rotation: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' });
+            tag.classList.add('tag-shimmer');
+          }
         }
+      });
+      var figures = $$('.menu-price');
+      if (figures.length) {
+        gsap.fromTo(figures,
+          { y: 10, opacity: 0, clipPath: 'inset(0 0 100% 0)' },
+          {
+            y: 0, opacity: 1, clipPath: 'inset(-15% 0 -15% 0)',
+            duration: 0.45, ease: 'power2.out', stagger: 0.07, delay: 0.16,
+            scrollTrigger: { trigger: menu, start: 'top 85%', once: true },
+            onComplete: function () { gsap.set(figures, { clearProps: 'clipPath' }); }
+          });
       }
-    });
+    }
     var checklist = $('.menu-checklist');
-    if (checklist) {
+    if (checklist && checklist.dataset.revealDone !== '1') {
       revealGroup([checklist], { y: 16, duration: 0.5, start: 'top 90%' });
+      var ticks = $$('.check-item .icon', checklist);
+      if (ticks.length) {
+        gsap.fromTo(ticks,
+          { strokeDasharray: 22, strokeDashoffset: 22 },
+          {
+            strokeDashoffset: 0, duration: 0.5, ease: 'power2.out', stagger: 0.14, delay: 0.25,
+            scrollTrigger: { trigger: checklist, start: 'top 90%', once: true },
+            onComplete: function () { gsap.set(ticks, { clearProps: 'strokeDasharray,strokeDashoffset' }); }
+          });
+      }
     }
     revealGroup([$('.menu-cta-row'), $('.menu-smallprint')], {
       trigger: $('.menu-cta-row'), y: 16, stagger: 0.08, duration: 0.5, start: 'top 92%'
     });
   }
 
-  /* S3 centrepiece: the route draws on scrub while the car glyph
-     follows the path (with rotation) past all three steps and parks
-     beside the postcode tiles. Desktop uses the wide diagonal SVG,
-     mobile the shortened vertical one. */
+  /* Magnetic hover for the big primary CTAs (mouse only): the button
+     leans toward the pointer ≤6px and springs back on leave. Inline
+     transforms replace the CSS hover lift, so a -2px y bias keeps it.
+     The quickTo tweens are created lazily inside the first pointermove
+     so a matchMedia context revert (resize across 768px) can never
+     kill them — handler-created tweens are not owned by the context.
+     The rect is cached on pointerenter so pointermove neither forces
+     a layout read per move nor measures its own moving target. */
+  var magneticDone = false;
+  function initMagnetic() {
+    if (magneticDone) { return; }
+    magneticDone = true;
+    $$('.btn-primary.btn-lg, .btn-primary.btn-xl').forEach(function (btn) {
+      var qx = null, qy = null, rect = null;
+      btn.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        rect = btn.getBoundingClientRect();
+      });
+      btn.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        if (!qx) {
+          qx = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
+          qy = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+        }
+        var r = rect || (rect = btn.getBoundingClientRect());
+        if (!r.width || !r.height) { return; }
+        var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+        var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+        qx(Math.max(-1, Math.min(1, dx)) * 6);
+        qy(Math.max(-1, Math.min(1, dy)) * 6 - 2);
+      });
+      btn.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        rect = null;
+        gsap.to(btn, { x: 0, y: 0, duration: 0.45, ease: 'back.out(3)', overwrite: 'auto' });
+      });
+      btn.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        gsap.to(btn, { scale: 0.97, duration: 0.1, ease: 'power2.out' });
+      });
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        btn.addEventListener(ev, function (e) {
+          if (e.pointerType !== 'mouse') { return; }
+          gsap.to(btn, { scale: 1, duration: 0.25, ease: 'power2.out' });
+        });
+      });
+    });
+  }
+
+  /* ---------- S3 centrepiece ---------- */
+
+  /* Route draws on scrub while the car glyph follows the path past
+     all three steps and parks beside the postcode tiles. Ghost step
+     numerals drift on a slower parallax; postcode tiles bounce in
+     and wobble once; the dashes idle-drift after the draw lands. */
   function initHow(light) {
     revealGroup($$('.step'), {
       trigger: $('.journey'), y: light ? 24 : 40, stagger: light ? 0.08 : 0.12
     });
-    revealGroup($$('.postcode-tile'), {
-      trigger: $('.postcode-row'), y: 16, scale: 0.95, stagger: 0.05, duration: 0.5
-    });
+
+    /* ghost numerals: scrubbed parallax, slightly out of step with scroll */
+    var nums = $$('.step-num');
+    var journeyEl = $('.journey');
+    if (nums.length && journeyEl) {
+      gsap.fromTo(nums, { y: light ? 8 : 14 }, {
+        y: light ? -8 : -14,
+        ease: 'none',
+        scrollTrigger: { trigger: journeyEl, start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    }
+
+    /* postcode tiles: bounce in, then a one-time sequential wobble */
+    var tiles = notYetRevealed($$('.postcode-tile'));
+    if (tiles) {
+      gsap.from(tiles, {
+        y: 24, scale: 0.7, opacity: 0,
+        duration: 0.55, ease: 'back.out(2.2)', stagger: 0.07,
+        scrollTrigger: { trigger: $('.postcode-row'), start: 'top 88%', once: true },
+        onComplete: function () {
+          markRevealed(tiles);
+          gsap.to(tiles, {
+            rotation: 2.5, duration: 0.14, ease: 'sine.inOut',
+            yoyo: true, repeat: 3, stagger: 0.09,
+            onComplete: function () { gsap.set(tiles, { clearProps: 'rotation' }); }
+          });
+        }
+      });
+    }
     var lines = $$('.areas-line');
     if (lines.length) {
       revealGroup(lines, { trigger: lines[0], y: 16, stagger: 0.08, duration: 0.5, start: 'top 92%' });
@@ -296,9 +464,13 @@
         start: 'top 78%',
         end: 'bottom 40%',
         scrub: 1
-      }
+      },
+      /* fires when the scrubbed playhead reaches the end: the route
+         is fully drawn, so the dashes begin their slow idle drift */
+      onComplete: function () { svg.classList.add('route-idle'); }
     });
 
+    var onRefresh = null;
     if (guide && car && typeof guide.getTotalLength === 'function') {
       var glen = 0;
       try { glen = guide.getTotalLength(); } catch (err) { glen = 0; }
@@ -334,7 +506,8 @@
         };
         if (light) {
           /* content height changes (font swap, rotation, resize) change sy */
-          ScrollTrigger.addEventListener('refresh', function () { measure(); place(lastP); });
+          onRefresh = function () { measure(); place(lastP); };
+          ScrollTrigger.addEventListener('refresh', onRefresh);
         }
         place(0);
         var proxy = { p: 0 };
@@ -351,9 +524,20 @@
         });
       }
     }
+    /* cleanup for the mm.add callback to return: matchMedia revert
+       kills tweens/ScrollTriggers but NOT plain ScrollTrigger event
+       listeners, so remove the refresh handler ourselves or each
+       rotation across 768px would stack another permanent listener */
+    if (onRefresh) {
+      var handler = onRefresh;
+      return function () { ScrollTrigger.removeEventListener('refresh', handler); };
+    }
   }
 
-  /* S4 reviews: the page's ONE count-up (0 -> 5.0) + star-fill wipe,
+  /* ---------- S4 reviews ---------- */
+
+  /* The page's ONE count-up (0 -> 5.0) + star-fill wipe with the
+     glyphs popping in sequence, the giant 5.0 on a soft parallax,
      plus the asymmetric header and nervous line fading in. */
   function initProof(duration) {
     var num = $('.big-five .js-count');
@@ -369,6 +553,15 @@
         });
       }
     }
+    var bigFive = $('.big-five');
+    var head = $('.reviews-head');
+    if (bigFive && head) {
+      gsap.fromTo(bigFive, { y: 10 }, {
+        y: -10,
+        ease: 'none',
+        scrollTrigger: { trigger: head, start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    }
     var starsFill = $('.reviews .stars-fill');
     if (starsFill && starsFill.dataset.revealDone !== '1') {
       gsap.fromTo(starsFill,
@@ -380,6 +573,15 @@
           scrollTrigger: { trigger: starsFill, start: 'top 88%', once: true },
           onComplete: function () { markRevealed([starsFill]); }
         });
+      var glyphs = $$('.icon-star', starsFill);
+      if (glyphs.length) {
+        gsap.fromTo(glyphs,
+          { scale: 0.3, transformOrigin: '50% 50%' },
+          {
+            scale: 1, duration: 0.5, ease: 'back.out(2.5)', stagger: 0.13,
+            scrollTrigger: { trigger: starsFill, start: 'top 88%', once: true }
+          });
+      }
     }
     revealGroup([$('.proof'), $('.proof-copy')], {
       trigger: $('.reviews-head'), y: 20, stagger: 0.1, duration: 0.6
@@ -390,18 +592,41 @@
     }
   }
 
-  /* S5 quick answers: divider rows reveal. */
+  /* Marquee cards lift and tilt 1° toward the cursor side (mouse
+     only; the marquee itself already pauses on hover). */
+  var tiltDone = false;
+  function initMarqueeTilt() {
+    if (tiltDone) { return; }
+    tiltDone = true;
+    $$('.review-card').forEach(function (card) {
+      card.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        var r = card.getBoundingClientRect();
+        var side = e.clientX < r.left + r.width / 2 ? -1 : 1;
+        gsap.to(card, { y: -6, rotation: side, duration: 0.35, ease: 'power2.out' });
+      });
+      card.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        gsap.to(card, { y: 0, rotation: 0, duration: 0.45, ease: 'power2.out' });
+      });
+    });
+  }
+
+  /* ---------- S5 quick answers ---------- */
+  /* Divider rows reveal; the open item's accent bar + summary
+     hover nudge are CSS-only. */
   function initFaq(light) {
     revealGroup($$('.faq-item'), {
       trigger: $('.faq-list'), y: light ? 16 : 24, stagger: 0.06, duration: 0.55
     });
   }
 
-  /* S6 final CTA: headline fade-up + pass-green tick draw. */
+  /* ---------- S6 final CTA ---------- */
   function initFinal() {
     var section = $('#final-cta');
     if (!section) { return; }
-    var bits = notYetRevealed($$('.final-inner > .eyebrow, .final-inner > .final-h2, .final-inner > .final-lead, .final-inner > .final-ctas, .final-inner > .referral-line'));
+    wipeHeading($('.final-h2', section), { trigger: section, start: 'top 72%' });
+    var bits = notYetRevealed($$('.final-inner > .eyebrow, .final-inner > .final-lead, .final-inner > .final-ctas, .final-inner > .referral-line'));
     if (bits) {
       gsap.from(bits, {
         y: 24, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.09,
@@ -425,81 +650,92 @@
     }
   }
 
-  /* Reduced-motion alternative: opacity-only reveals — no transforms,
-     no pins, no scrubs, no drawn paths. Vestibular-safe fades keep the
-     page feeling alive instead of completely static (a large share of
-     Windows machines report reduce via the OS "Animation effects"
-     toggle without the visitor ever choosing it). Markup already
-     renders final values, so nothing depends on these tweens. */
-  function initReducedFades() {
-    var groups = [
-      $$('.menu-row'),
-      [$('.menu-checklist')],
-      [$('.menu-cta-row'), $('.menu-smallprint')],
-      $$('.step'),
-      [$('.areas-strip')],
-      [$('.proof'), $('.proof-copy')],
-      $$('.marquee'),
-      [$('.nervous-line')],
-      $$('.faq-item'),
-      [$('.final-inner')]
-    ];
-    /* section heads span three different sections (Prices, How, FAQ) —
-       each gets its own trigger so the fade runs when ITS section
-       enters the viewport, not when the first head does */
-    $$('.section-head').forEach(function (head) { groups.push([head]); });
-    groups.forEach(function (targets) {
-      targets = targets.filter(Boolean);
-      if (!targets.length) { return; }
-      gsap.from(targets, {
-        opacity: 0,
-        duration: 0.55,
-        ease: 'power1.out',
-        stagger: targets.length > 1 ? 0.08 : 0,
-        scrollTrigger: { trigger: targets[0], start: 'top 92%', once: true }
-      });
+  /* WhatsApp button attention pulse: soft scale + shadow bloom every
+     7s, max 3 times, off forever after the first hover/focus/click.
+     The bloom is a pre-rendered .btn-glow layer whose opacity is
+     tweened — box-shadow strings never animate per-frame. No clearProps
+     afterwards: clearing 'scale' would wipe the whole cached transform
+     including the magnetic x/y (the scale tween already ends at 1). */
+  function initWaPulse() {
+    var btn = $('.final-ctas .btn-wa');
+    if (!btn) { return; }
+    var glow = doc.createElement('span');
+    glow.className = 'btn-glow';
+    glow.setAttribute('aria-hidden', 'true');
+    btn.appendChild(glow);
+    var count = 0;
+    var stopped = false;
+    var timer = null;
+    var stop = function () {
+      stopped = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
+    btn.addEventListener('pointerenter', stop);
+    btn.addEventListener('focus', stop);
+    btn.addEventListener('click', stop);
+    var schedule = function () {
+      if (!stopped && count < 3) { timer = setTimeout(pulse, 7000); }
+    };
+    var pulse = function () {
+      if (stopped || count >= 3) { return; }
+      count++;
+      gsap.timeline({ onComplete: schedule })
+        .to(btn, { scale: 1.02, duration: 0.6, ease: 'sine.inOut' }, 0)
+        .to(glow, { opacity: 1, duration: 0.6, ease: 'sine.inOut' }, 0)
+        .to(btn, { scale: 1, duration: 0.6, ease: 'sine.inOut' }, 0.6)
+        .to(glow, { opacity: 0, duration: 0.6, ease: 'sine.inOut' }, 0.6);
+    };
+    ScrollTrigger.create({
+      trigger: '#final-cta',
+      start: 'top 80%',
+      once: true,
+      onEnter: schedule
     });
   }
 
   /* ==========================================================
-     3. Motion mode + matchMedia contexts (brief §6)
+     3. matchMedia contexts — width only
      ========================================================== */
-  /* Resolved by the inline head bootstrap: honours the OS
-     reduced-motion preference, overridable via ?motion=full|reduce */
-  var REDUCE = root.classList.contains('motion-reduce');
+  var mm = gsap.matchMedia();
 
-  if (REDUCE) {
-    /* Reduced motion: gentle fades only. CSS keyframes/transitions are
-       neutralised by the kill-switch in styles.css §15b. */
-    root.classList.remove('js'); /* drop the hero pre-hide hook */
-    initReducedFades();
-  } else {
-    var mm = gsap.matchMedia();
+  /* Context A — mobile <768px: shorter durations, smaller distances.
+     767.98px (not 767px) narrows the fractional-width hole between
+     the two width queries to (767.98, 768); the fallback below covers
+     even that sliver so the hero can never stay pre-hidden. */
+  mm.add('(max-width: 767.98px)', function () {
+    playHero(true);
+    initHeroParallax(true);
+    initSectionHeads(true);
+    initPrices(true);
+    var cleanupHow = initHow(true);
+    initProof(0.8);
+    initFaq(true);
+    initFinal();
+    return cleanupHow; /* removes the ScrollTrigger refresh listener on revert */
+  });
 
-    /* Context B — mobile <768px: no pinning, lighter + shorter.
-       767.98px (not 767px) so fractional viewport widths produced by
-       display scaling/zoom can never fall between the two contexts. */
-    mm.add('(max-width: 767.98px)', function () {
-      playHero(true);
-      initSectionHeads(true);
-      initPrices(true);
-      initHow(true);
-      initProof(0.8);
-      initFaq(true);
-      initFinal();
-    });
+  /* Context B — desktop ≥768px: full choreography + pointer play. */
+  mm.add('(min-width: 768px)', function () {
+    playHero(false);
+    initHeroParallax(false);
+    initSectionHeads(false);
+    initPrices(false);
+    initHow(false);
+    initProof(1.2);
+    initFaq(false);
+    initFinal();
+    initMagnetic();
+    initMarqueeTilt();
+  });
 
-    /* Context C — desktop ≥768px: full choreography. */
-    mm.add('(min-width: 768px)', function () {
-      playHero(false);
-      initSectionHeads(false);
-      initPrices(false);
-      initHow(false);
-      initProof(1.2);
-      initFaq(false);
-      initFinal();
-    });
-  }
+  /* Belt and braces: if a viewport width lands strictly inside the
+     (767.98, 768) query hole neither width context runs — reveal the
+     hero anyway (section reveals simply stay static, which is fine). */
+  if (!heroPlayed) { playHero(window.innerWidth < 768); }
+
+  /* width-independent (guards its own once-ness); deliberately created
+     OUTSIDE the matchMedia contexts so a width flip never reverts it */
+  initWaPulse();
 
   /* ==========================================================
      4. Refresh once webfonts have swapped in (layout shifts)

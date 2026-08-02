@@ -1,8 +1,34 @@
 /* ============================================================
    FLEX DRIVING SCHOOL — styles.css
-   v2 rebuild per REDESIGN.md (6 sections). Tokens, motion system
-   and mobile plan per DESIGN_BRIEF.md §§2-4, 6-7.
+   v2 rebuild per REDESIGN.md (6 sections) + overdrive pass:
+   self-hosted fonts, full animation suite for every visitor.
    ============================================================ */
+
+/* ---------- 0. Self-hosted fonts (no third-party requests) ---------- */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap;
+  src: url('../assets/fonts/bricolage-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap;
+  src: url('../assets/fonts/bricolage-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url('../assets/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url('../assets/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 /* ---------- 1. Tokens ---------- */
 :root {
@@ -39,10 +65,9 @@
   /* type */
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
-  --text-hero:    clamp(2.5rem, 1.4rem + 5.2vw, 4.75rem);
+  --text-hero:    clamp(2.35rem, 1.4rem + 5.2vw, 4.75rem);
   --text-h2:      clamp(1.875rem, 1.3rem + 2.6vw, 3rem);
   --text-h3:      clamp(1.25rem, 1.1rem + 0.8vw, 1.625rem);
-  --text-stat:    clamp(2.25rem, 1.5rem + 3.4vw, 4rem);
   --text-lead:    clamp(1.0625rem, 1rem + 0.45vw, 1.25rem);
   --text-body:    clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
   --text-small:   0.875rem;
@@ -50,7 +75,7 @@
 
   /* spacing (8px base) */
   --s-1: 8px;  --s-2: 16px; --s-3: 24px; --s-4: 32px;
-  --s-5: 48px; --s-6: 64px; --s-7: 96px; --s-8: 128px;
+  --s-5: 48px;
   --section-pad: clamp(4rem, 5vw + 2rem, 8rem);
 
   /* radii (page rule D5: --r-md + --r-pill only) */
@@ -74,7 +99,7 @@ html {
   scroll-padding-top: calc(var(--nav-h) + 12px);
   -webkit-text-size-adjust: 100%;
 }
-html { scroll-behavior: smooth; } /* forced back to auto by the motion kill-switch */
+html { scroll-behavior: smooth; }
 
 body {
   overflow-x: clip;
@@ -112,28 +137,15 @@ strong { font-weight: 600; }
 .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px; height: 1px;
-  margin: -1px; padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
 .skip-link {
-  position: fixed;
-  top: 12px; left: 12px;
-  z-index: 200;
-  padding: 12px 20px;
-  background: var(--coal-900);
-  color: var(--frost-050);
-  border-radius: var(--r-pill);
-  font-weight: 600;
-  font-size: var(--text-small);
-  text-decoration: none;
-  transform: translateY(-200%);
-  transition: transform .2s ease-out;
+  position: fixed; top: 12px; left: 12px; z-index: 200; padding: 12px 20px;
+  background: var(--coal-900); color: var(--frost-050); border-radius: var(--r-pill);
+  font-weight: 600; font-size: var(--text-small); text-decoration: none;
+  transform: translateY(-200%); transition: transform .2s ease-out;
 }
 .skip-link:focus-visible { transform: none; }
 
@@ -204,7 +216,7 @@ section { position: relative; }
   transition: transform .15s ease-out, box-shadow .15s ease-out,
               background-color .15s ease-out, border-color .15s ease-out;
 }
-.btn:active { transform: scale(.98); }
+.btn:active { transform: scale(.97); }
 
 .btn-primary {
   background: linear-gradient(180deg, var(--cta-bg-hover), var(--cta-bg));
@@ -212,7 +224,7 @@ section { position: relative; }
   box-shadow: var(--shadow-cta);
 }
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(247,132,40,.38); }
-.btn-primary:active { transform: scale(.98); }
+.btn-primary:active { transform: scale(.97); }
 .btn-primary .icon { color: var(--coal-950); }
 
 .btn-ghost {
@@ -254,6 +266,7 @@ section { position: relative; }
   padding-block: 12px;
 }
 .text-link:hover, .text-link:focus-visible { background-size: 100% 2px; }
+.text-link:active { color: var(--flex-500); }
 
 .stars { display: inline-flex; gap: 2px; }
 .stars-sm .icon-star { width: 14px; height: 14px; }
@@ -280,6 +293,8 @@ section { position: relative; }
 }
 .brand { display: inline-flex; align-items: center; border-radius: 8px; }
 .brand-mark { height: 40px; width: auto; }
+.brand-car { transition: transform .3s cubic-bezier(.34,1.56,.64,1); } /* hover: car drives forward */
+.brand:hover .brand-car, .brand:focus-visible .brand-car { transform: translateX(6px); }
 .brand-letter {
   font-family: var(--font-display);
   font-weight: 800;
@@ -360,7 +375,7 @@ section { position: relative; }
   margin-bottom: var(--s-3);
 }
 .hero-line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.hero-line { display: block; }
+.hero-line { display: block; text-wrap: balance; } /* no widowed "hour." at 375px */
 .hero-sub {
   font-size: var(--text-lead);
   line-height: 1.55;
@@ -383,12 +398,23 @@ section { position: relative; }
   font-weight: 500;
   color: var(--frost-400);
 }
-.hero-trust li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.hero-trust li { display: inline-flex; align-items: center; gap: 0.5rem; position: relative; overflow: hidden; }
 /* trailing dot (never leads a wrapped line) */
 .hero-trust li:not(:last-child)::after {
   content: "·";
   margin-left: 0.75rem;
   color: rgba(166,173,177,.55);
+}
+/* one-time sequential shine sweep after the entrance (JS adds .chip-shine) */
+.hero-trust li::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 55%;
+  transform: translateX(-140%) skewX(-18deg); pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(245,246,245,.18), transparent);
+}
+.chip-shine::before { animation: shine-sweep .9s ease-out var(--shine-delay, 0s) both; }
+@keyframes shine-sweep {
+  from { transform: translateX(-140%) skewX(-18deg); }
+  to   { transform: translateX(320%) skewX(-18deg); }
 }
 
 .hero-visual { position: relative; }
@@ -407,16 +433,9 @@ section { position: relative; }
 @keyframes road-drift { to { stroke-dashoffset: -380; } }
 
 .hero-badge {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  background: var(--chalk-000);
-  color: var(--ink-900);
-  font-size: var(--text-small);
-  font-weight: 600;
-  border-radius: var(--r-pill);
+  position: absolute; display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 1rem; background: var(--chalk-000); color: var(--ink-900);
+  font-size: var(--text-small); font-weight: 600; border-radius: var(--r-pill);
 }
 .hero-badge .icon { width: 17px; height: 17px; }
 .hero-badge-pass { top: 9%; right: -6px; }
@@ -440,8 +459,18 @@ section { position: relative; }
 .price-menu { max-width: 640px; margin-inline: auto; }
 
 .menu { border-bottom: var(--hairline); }
-.menu-row { padding-block: var(--s-2) calc(var(--s-2) + 2px); }
+.menu-row { padding-block: var(--s-2) calc(var(--s-2) + 2px); position: relative; isolation: isolate; }
 .menu > li + li { border-top: var(--hairline); }
+/* hover: warm tint slides in from the left; the price answers with a nudge */
+.menu-row::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(247,132,40,.09), rgba(247,132,40,.02));
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform .3s cubic-bezier(.32,.72,.35,1);
+}
+.menu-row:hover::before, .menu-row:active::before { transform: scaleX(1); }
+.menu-price { transition: transform .3s cubic-bezier(.32,.72,.35,1); }
+.menu-row:hover .menu-price, .menu-row:active .menu-price { transform: translateX(-2px); }
 .menu-row-popular {
   border-left: 3px solid var(--flex-500);
   padding-left: var(--s-2);
@@ -463,7 +492,16 @@ section { position: relative; }
   color: var(--flex-700);
   transform-origin: left center;
   white-space: nowrap;
+  position: relative;
+  overflow: hidden;
 }
+/* single shimmer sweep on reveal (JS adds .tag-shimmer) */
+.menu-tag::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  transform: translateX(-140%) skewX(-18deg);
+  background: linear-gradient(105deg, transparent, rgba(247,132,40,.35), transparent);
+}
+.tag-shimmer::after { animation: shine-sweep .8s ease-out .2s both; }
 .menu-price {
   font-family: var(--font-display);
   font-weight: 700;
@@ -489,7 +527,7 @@ section { position: relative; }
      paints without affecting the line box */
   padding-block: 12px;
 }
-.menu-ask:hover, .menu-ask:focus-visible { color: var(--flex-500); }
+.menu-ask:hover, .menu-ask:focus-visible, .menu-ask:active { color: var(--flex-500); }
 .menu-note {
   margin-top: 2px;
   font-size: var(--text-small);
@@ -557,9 +595,16 @@ section { position: relative; }
   .journey-route-d { display: none; }
   .journey { padding-left: 76px; }
   .journey-route-m { position: absolute; top: 0; bottom: 0; left: 0; width: 64px; }
-  .journey-route-m svg { width: 100%; height: 100%; }
+  /* overflow visible: the car glyph spans ~15 rendered px around its
+     anchor but the path starts only ~3-4px below the viewBox top, so
+     the tail must be allowed past the SVG edge while parked at start */
+  .journey-route-m svg { width: 100%; height: 100%; overflow: visible; }
   .steps { display: flex; flex-direction: column; gap: var(--s-5); }
 }
+
+/* once the route has fully drawn, its dashes start a slow idle drift */
+.route-idle .how-dash { animation: dash-drift 26s linear infinite; }
+@keyframes dash-drift { to { stroke-dashoffset: -440; } }
 
 /* tight gap so the parked car sits beside the postcode tiles (spec S3) */
 .areas-strip { margin-top: clamp(1.25rem, 2vw, 2rem); }
@@ -621,9 +666,13 @@ section { position: relative; }
    12px hit-area padding so visual rhythm is unchanged (16px - 12px = 4px) */
 .proof-copy .text-link { display: inline-block; margin-block: 4px -12px; }
 
-/* single marquee row (hover/focus pauses; reduced motion gets a grid) */
+/* single marquee row (hover/focus pauses). The 12px padding/negative-
+   margin pair gives the hover lift+tilt (y:-6, 1deg) headroom so cards
+   are never sheared off by the overflow clip. */
 .marquee {
   overflow: hidden;
+  padding-block: 12px;
+  margin-block: -12px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
@@ -658,56 +707,23 @@ section { position: relative; }
 .review-meta strong { font-weight: 600; }
 .review-meta span { font-size: var(--text-small); color: var(--ink-600); }
 
-/* Reduced motion: static grid of the six cards.
-   Two gates: the media query covers OS-reduce visitors (incl. no-JS),
-   scoped so ?motion=full can bypass it; the .motion-reduce class covers
-   the ?motion=reduce override on machines with animations enabled. */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.motion-full) .marquee { mask-image: none; -webkit-mask-image: none; overflow: visible; }
-  html:not(.motion-full) .marquee-track {
-    animation: none;
-    will-change: auto;
-    width: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: var(--s-3);
-    padding-inline: clamp(1.25rem, 4vw, 3rem);
-    max-width: 1200px;
-    margin-inline: auto;
-  }
-  html:not(.motion-full) .review-card { width: auto; margin-right: 0; }
-  html:not(.motion-full) .marquee-track > li[aria-hidden="true"] { display: none; }
-}
-html.motion-reduce .marquee { mask-image: none; -webkit-mask-image: none; overflow: visible; }
-html.motion-reduce .marquee-track {
-  animation: none;
-  will-change: auto;
-  width: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-  gap: var(--s-3);
-  padding-inline: clamp(1.25rem, 4vw, 3rem);
-  max-width: 1200px;
-  margin-inline: auto;
-}
-html.motion-reduce .review-card { width: auto; margin-right: 0; }
-html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
-/* cap the fallback at 3 columns so wide viewports get the spec'd
-   2x3 grid of the six cards, never a ragged 4+2 */
-@media (prefers-reduced-motion: reduce) and (min-width: 900px) {
-  html:not(.motion-full) .marquee-track { grid-template-columns: repeat(3, 1fr); }
-}
-@media (min-width: 900px) {
-  html.motion-reduce .marquee-track { grid-template-columns: repeat(3, 1fr); }
-}
-
 .nervous-line { margin-top: clamp(2rem, 3.5vw, 3rem); }
 .nervous-line p { color: var(--ink-600); max-width: 62ch; }
 
 /* ---------- 11. Quick answers (S5) — divider list ---------- */
 .faq { background: var(--chalk-050); padding-block: var(--section-pad); }
 .faq-list { border-bottom: var(--hairline); }
-.faq-item { border-top: var(--hairline); }
+.faq-item { border-top: var(--hairline); position: relative; }
+/* orange accent bar slides in beside the open item */
+.faq-item::before {
+  content: ""; position: absolute; left: -14px; top: 14px; bottom: 14px;
+  width: 3px; border-radius: 2px; background: var(--flex-500);
+  transform: scaleY(0); transform-origin: top center;
+  transition: transform .35s cubic-bezier(.32,.72,.35,1);
+}
+.faq-item[open]::before { transform: scaleY(1); }
+.faq-q { transition: transform .25s ease-out; }
+.faq-item summary:hover .faq-q { transform: translateX(4px); }
 .faq-item summary {
   display: flex;
   align-items: center;
@@ -743,6 +759,10 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
 .faq-a { padding: 0 0 var(--s-3); }
 .faq-a p { color: var(--ink-600); max-width: 60ch; }
 
+/* Deliberate exception to the transform-only rule: <details> height
+   cannot be animated with transforms alone. User-triggered, 0.3s,
+   bounded, progressive — browsers without interpolate-size get an
+   instant open/close. */
 @supports (interpolate-size: allow-keywords) {
   :root { interpolate-size: allow-keywords; }
   .faq-item::details-content {
@@ -785,6 +805,18 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
 .final-h2 { max-width: 18ch; margin-inline: auto; }
 .final-lead { color: var(--frost-400); margin-block: var(--s-3) var(--s-5); max-width: 58ch; }
 .final-ctas { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); }
+/* pre-rendered shadow-bloom layer for the WhatsApp attention pulse:
+   JS injects the span and tweens ONLY its opacity (box-shadow strings
+   never animate per-frame — transform/opacity whitelist) */
+.final-ctas .btn-wa { position: relative; }
+.btn-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 14px 34px rgba(247,132,40,.48);
+  opacity: 0;
+  pointer-events: none;
+}
 .final-phones {
   display: flex;
   flex-wrap: wrap;
@@ -802,9 +834,10 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
   font-weight: 700;
   font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem);
   text-decoration: none;
-  transition: color .15s ease-out;
+  transition: color .15s ease-out, transform .1s ease-out;
 }
 .final-phone:hover { color: var(--flex-400); }
+.final-phone:active { transform: scale(.97); }
 .final-dot { color: var(--frost-400); }
 .referral-line {
   margin-top: var(--s-5);
@@ -836,6 +869,10 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
 .footer-tag { color: var(--frost-050); font-weight: 500; }
 .footer-line { line-height: 1.7; }
 .footer-strip a {
+  /* inline-block at every width: the padding takes effect and the
+     :active scale below actually applies (transforms are ignored on
+     non-replaced inline elements) */
+  display: inline-block;
   color: var(--frost-050);
   text-decoration: underline;
   text-decoration-color: rgba(245,246,245,.35);
@@ -844,17 +881,16 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
   padding-block: 4px;
 }
 .footer-strip a:hover, .footer-strip a:focus-visible { text-decoration-color: var(--flex-400); }
+.footer-strip a:active { color: var(--flex-400); transform: scale(.97); }
 /* legal line lives inside the single strip (spec: one row, wraps on mobile) */
 .footer-legal-line {
   font-size: 0.8125rem;
   color: rgba(166,173,177,.75);
 }
-/* the "Reduce motion" button is the strip's sole right-aligned item */
-.footer-strip .motion-off-link { margin-left: auto; }
 @media (max-width: 767.98px) {
   .site-footer { padding-bottom: calc(var(--s-4) + 84px); }
   /* fatter tap targets when the strip wraps on touch (~50px total) */
-  .footer-strip a { display: inline-block; padding-block: 13px; }
+  .footer-strip a { padding-block: 13px; }
 }
 
 /* ---------- 14. Sticky mobile CTA bar ---------- */
@@ -874,9 +910,10 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
   visibility: hidden; /* keep off-screen links out of the tab order */
 }
 @media (max-width: 767.98px) { .sticky-bar { display: flex; } }
-.sticky-bar { transition: transform .35s cubic-bezier(.32,.72,.35,1), visibility 0s .35s; }
+/* entrance is a spring (overshoot bezier ≈ back.out(1.4)); exit is a clean ease-in */
+.sticky-bar { transition: transform .5s cubic-bezier(.34,1.4,.64,1), visibility 0s .5s; }
 .sticky-bar.is-shown { transition-delay: 0s; }
-.sticky-bar.is-shown.is-suppressed { transition: transform .35s cubic-bezier(.32,.72,.35,1), visibility 0s .35s; }
+.sticky-bar.is-shown.is-suppressed { transition: transform .3s cubic-bezier(.5,0,.75,.4), visibility 0s .3s; }
 .sticky-bar.is-shown { transform: translateY(0); visibility: visible; }
 .sticky-bar.is-shown.is-suppressed { transform: translateY(110%); visibility: hidden; }
 .btn-sticky { flex: 1 1 auto; border-radius: var(--r-pill); }
@@ -891,94 +928,54 @@ html.motion-reduce .marquee-track > li[aria-hidden="true"] { display: none; }
   border: 1px solid rgba(245,246,245,.28);
   color: var(--frost-050);
   text-decoration: none;
-  transition: border-color .15s ease-out, background-color .15s ease-out;
+  transition: border-color .15s ease-out, background-color .15s ease-out, transform .1s ease-out;
 }
 .btn-call-round:hover, .btn-call-round:active { border-color: rgba(245,246,245,.55); background: rgba(245,246,245,.06); }
+.btn-call-round:active { transform: scale(.97); }
 
-/* ---------- 14b. Motion preference controls ---------- */
-.motion-toggle {
-  display: none;
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 60;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 48px; /* touch target, brief §7 */
-  padding: 0.65rem 1.05rem;
-  border: 1px solid rgba(245,246,245,.22);
-  border-radius: var(--r-pill);
-  background: rgba(19,22,23,.92);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: var(--frost-050);
-  font-family: var(--font-body);
-  font-size: var(--text-small);
-  font-weight: 600;
-  cursor: pointer;
+/* ---------- 14b. Floating WhatsApp pill (desktop ≥768px) ----------
+   Mirrors the mobile sticky bar: springs in after the hero CTAs
+   scroll out, hides while the final CTA is on screen. */
+.float-wa {
+  position: fixed; right: clamp(16px, 2.2vw, 32px); bottom: clamp(16px, 2.2vw, 32px);
+  z-index: 150; display: none; align-items: center; gap: 0.6rem;
+  min-height: 52px; padding: 0.95rem 1.5rem; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, var(--cta-bg-hover), var(--cta-bg));
+  color: var(--cta-text); font-weight: 600; font-size: 1rem; line-height: 1.2;
+  text-decoration: none; box-shadow: var(--shadow-cta);
+  transform: translateY(200%); visibility: hidden;
+  transition: transform .55s cubic-bezier(.34,1.4,.64,1), visibility 0s .55s, box-shadow .2s ease-out;
 }
-.motion-toggle .icon { width: 14px; height: 14px; color: var(--flex-500); }
-.motion-toggle:hover { border-color: var(--flex-500); }
-html.motion-reduce .motion-toggle { display: inline-flex; }
-@media (max-width: 767.98px) {
-  .motion-toggle { bottom: calc(78px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { .float-wa { display: inline-flex; } }
+.float-wa.is-shown { transform: translateY(0); visibility: visible; transition-delay: 0s; }
+.float-wa.is-shown.is-suppressed {
+  transform: translateY(200%); visibility: hidden;
+  transition: transform .3s cubic-bezier(.5,0,.75,.4), visibility 0s .3s;
 }
-@media print { .motion-toggle { display: none !important; } }
-
-.motion-off-link {
-  display: none;
-  min-height: 48px; /* touch target, brief §7 */
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-small);
-  text-decoration: underline;
-  cursor: pointer;
+.float-wa:hover { box-shadow: 0 12px 28px rgba(247,132,40,.38); }
+.float-wa:active { transform: translateY(0) scale(.97); }
+.float-wa .icon-wa { color: var(--coal-950); }
+/* 768-960px: the full pill would sit over the right-aligned price
+   figures while S2 scrolls under it — collapse to an icon-only round
+   pill (the aria-label already carries the text) */
+@media (min-width: 768px) and (max-width: 959.98px) {
+  .float-wa { width: 48px; height: 48px; min-height: 48px; padding: 0; justify-content: center; right: 8px; }
+  .float-wa .float-wa-label { display: none; }
 }
-html.motion-full .motion-off-link { display: inline-flex; align-items: center; }
 
 /* ---------- 15. GSAP pre-hide (hero entrance only) ----------
-   Class-gated (not media-gated) so the pre-hide never applies in
-   reduced mode — including the ?motion=reduce override — and still
-   applies under ?motion=full on OS-reduce machines. */
-html.js:not(.hero-done):not(.motion-reduce) .hero-line,
-html.js:not(.hero-done):not(.motion-reduce) .hero-sub,
-html.js:not(.hero-done):not(.motion-reduce) .hero-ctas,
-html.js:not(.hero-done):not(.motion-reduce) .hero-trust,
-html.js:not(.hero-done):not(.motion-reduce) .hero-car-anim,
-html.js:not(.hero-done):not(.motion-reduce) .hero-badge { opacity: 0; }
-
-/* ---------- 15b. Motion kill-switch ----------
-   All CSS animation/transition motion is authored unconditionally
-   above, then neutralised here for reduced-motion visitors.
-   ?motion=full (html.motion-full) bypasses the media gate;
-   ?motion=reduce (html.motion-reduce) forces reduction anywhere. */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.motion-full) { scroll-behavior: auto; }
-  html:not(.motion-full) *,
-  html:not(.motion-full) *::before,
-  html:not(.motion-full) *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    transition-delay: 0s !important;
-  }
-}
-html.motion-reduce { scroll-behavior: auto; }
-html.motion-reduce *,
-html.motion-reduce *::before,
-html.motion-reduce *::after {
-  animation-duration: .01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: .01ms !important;
-  transition-delay: 0s !important;
-}
+   Scoped to .js so no-JS visitors always get a fully visible page;
+   the GSAP-fail guard removes .js if the vendor scripts 404. */
+html.js:not(.hero-done) .hero-line,
+html.js:not(.hero-done) .hero-sub,
+html.js:not(.hero-done) .hero-ctas,
+html.js:not(.hero-done) .hero-trust,
+html.js:not(.hero-done) .hero-car-anim,
+html.js:not(.hero-done) .hero-badge { opacity: 0; }
 
 /* ---------- 16. Print sanity ---------- */
 @media print {
-  .site-nav, .sticky-bar { display: none; }
+  .site-nav, .sticky-bar, .float-wa { display: none; }
   .hero, .final-cta, .site-footer { background: #fff; color: #000; }
   .marquee { mask-image: none; -webkit-mask-image: none; overflow: visible; }
   .marquee-track { animation: none; width: auto; flex-wrap: wrap; }

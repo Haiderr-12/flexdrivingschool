@@ -17,32 +17,11 @@
   <meta name="twitter:title" content="Driving Lessons East London &amp; Essex | Flex Driving School — From £35/hr">
   <meta name="twitter:description" content="Manual &amp; automatic driving lessons from £35/hr with DVSA-approved instructors. Free pick-up across East London &amp; Essex. Pass first time — est. 2005.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23F78428'/%3E%3Cpath%20d='M22%2048V16h22v8H32v6h10v8H32v10z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>html{background:#131617}</style>
   <link rel="stylesheet" href="css/styles.css">
-  <script>
-  (function () {
-    var d = document.documentElement;
-    d.classList.add('js');
-    /* Motion mode, priority: URL param → saved choice → OS preference.
-       ?motion=full|reduce also persists to localStorage (?motion=auto clears),
-       so a link shared with ?motion=full keeps that browser on the full
-       experience. The on-page toggle writes the same key. */
-    var mode = null;
-    try {
-      var p = new URLSearchParams(window.location.search).get('motion');
-      if (p === 'full' || p === 'reduce') { mode = p; localStorage.setItem('flex-motion', p); }
-      else if (p === 'auto') { localStorage.removeItem('flex-motion'); }
-      if (!mode) { mode = localStorage.getItem('flex-motion'); }
-    } catch (e) {}
-    var reduce = mode === 'full' ? false
-               : mode === 'reduce' ? true
-               : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    d.classList.add(reduce ? 'motion-reduce' : 'motion-full');
-  })();
-  </script>
+  <script>document.documentElement.classList.add('js');</script>
   <script defer src="assets/vendor/gsap.min.js" onerror="document.documentElement.classList.remove('js')"></script>
   <script defer src="assets/vendor/ScrollTrigger.min.js" onerror="document.documentElement.classList.remove('js')"></script>
   <script defer src="js/main.js" onerror="document.documentElement.classList.remove('js')"></script>
@@ -340,9 +319,8 @@
               </defs>
               <path class="how-guide" d="M 28 88 C 200 24 340 70 480 152 C 580 210 660 262 780 316 C 900 370 1040 386 1080 470 C 1112 538 900 596 560 616 C 470 621 380 616 332 604" fill="none" stroke="none"/>
               <path class="how-dash" d="M 28 88 C 200 24 340 70 480 152 C 580 210 660 262 780 316 C 900 370 1040 386 1080 470 C 1112 538 900 596 560 616 C 470 621 380 616 332 604" fill="none" stroke="#F78428" stroke-width="2.5" stroke-dasharray="10 12" opacity=".5" mask="url(#howMask)"/>
-              <!-- static state (reduced motion / no JS): parked at the path end
-                   beside the postcode tiles; full-motion JS repositions to the
-                   start immediately via place(0) -->
+              <!-- static state (no JS): parked at the path end beside the
+                   postcode tiles; JS repositions to the start via place(0) -->
               <g class="how-car" transform="translate(332 604) rotate(-76)">
                 <rect x="-8" y="-15" width="16" height="30" rx="5.5" fill="#F78428"/>
                 <rect x="-5.5" y="-9" width="11" height="7" rx="2.5" fill="#131617" opacity=".85"/>
@@ -359,10 +337,10 @@
               </defs>
               <path class="how-guide" d="M 32 6 C 22 240 42 480 32 700 C 27 790 32 840 32 894" fill="none" stroke="none"/>
               <path class="how-dash" d="M 32 6 C 22 240 42 480 32 700 C 27 790 32 840 32 894" fill="none" stroke="#F78428" stroke-width="2.5" stroke-dasharray="10 12" opacity=".5" mask="url(#howMaskM)"/>
-              <!-- static state (reduced motion / no JS): parked near the path end.
+              <!-- static state (no JS): parked near the path end.
                    scale(1 1.75) approximately cancels the preserveAspectRatio="none"
                    y-squash (rendered/viewBox height ratio ~0.51-0.65 on phones);
-                   full-motion JS replaces this with an exact counter-scale -->
+                   JS replaces this with an exact counter-scale -->
               <g class="how-car" transform="translate(32 868) scale(1 1.75) rotate(180)">
                 <rect x="-8" y="-15" width="16" height="30" rx="5.5" fill="#F78428"/>
                 <rect x="-5.5" y="-9" width="11" height="7" rx="2.5" fill="#131617" opacity=".85"/>
@@ -586,7 +564,6 @@
       <p class="footer-line">Gift vouchers: <a href="https://wa.me/447951728333?text=Hi%20Flex%2C%20I%27d%20like%20to%20buy%20a%20gift%20voucher." target="_blank" rel="noopener">ask us on WhatsApp</a></p>
       <p class="footer-line footer-social"><a href="https://www.instagram.com/flexdrivingschool" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@flexdrivingschool" target="_blank" rel="noopener">TikTok</a> · <a href="https://www.youtube.com/@flexdrivingschool3751" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.google.com/search?q=Flex+Driving+School+East+London+reviews" target="_blank" rel="noopener">Reviews on Google</a></p>
       <p class="footer-line footer-legal-line">© 2005–2026 Flex Driving School. 48-hour cancellation policy applies. Prices confirmed on booking.</p>
-      <button id="motion-off" class="motion-off-link" type="button">Reduce motion</button>
     </div>
   </footer>
 
@@ -601,11 +578,11 @@
     </a>
   </div>
 
-  <!-- Shown only in reduced-motion mode: one click to the full experience -->
-  <button id="motion-on" class="motion-toggle" type="button">
-    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3.5v13l10-6.5-10-6.5z" fill="currentColor"/></svg>
-    Turn animations on
-  </button>
+  <!-- ============ FLOATING WHATSAPP PILL (desktop ≥768px) ============ -->
+  <a class="float-wa" id="float-wa" href="https://wa.me/447951728333?text=Hi%20Flex%2C%20I%27d%20like%20to%20book%20driving%20lessons." target="_blank" rel="noopener" aria-label="WhatsApp Flex Driving School to book lessons">
+    <svg class="icon icon-wa" aria-hidden="true" focusable="false"><use href="#i-wa"></use></svg>
+    <span class="float-wa-label">WhatsApp us</span>
+  </a>
 
 </body>
 </html>
